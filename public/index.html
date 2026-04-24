@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventory Management</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1 id="storeName">INVENTRA</h1>
+        <input type ="text" id="product" placeholder="Product Name">
+        <input type="number" id="price" placeholder="Price" step="0.01">
+        <input type ="number" id="quantity" placeholder="Quantity">
+        <button id="mainbtn" onclick="addProduct()">Add Product</button>
+        <table>
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Quantity</th>
+                    <th>Price</th>
+                    <th>status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="inventory">
+
+            </tbody>
+        </table>
+    </div>
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        let editIndex = -1;
+        let inventory = [];
+        function addProduct(){
+            let product = document.getElementById("product").value;
+            let price = document.getElementById("price").value;
+            let quantity = document.getElementById("quantity").value;
+           
+            if(product ==="" || quantity ==="" || price ===""){
+                alert("please enter all fields");
+                return;
+            }
+            if(editIndex ==-1){
+               socket.emit("addProduct", {product, quantity, price});
+            }
+            else{
+                socket.emit("updateProduct", {index: editIndex, product, quantity, price});
+                editIndex = -1;
+            }
+            document.getElementById("product").value="";
+            document.getElementById("quantity").value="";
+            document.getElementById("price").value="";
+            document.getElementById("mainbtn").innerText = "Add Product";
+        }
+function Displayproducts(){
+            let table = document.getElementById("inventory");
+            table.innerHTML="";
+            inventory.forEach((item,index) => {
+            table.innerHTML += `
+            <tr class="${item.quantity<5?'low-stock':''}">
+                 <td>${item.product}</td>
+                <td>${item.quantity}</td>
+                <td>${item.price}</td>
+                <td>${item.quantity<5?'Low Stock':'In Stock'}</td> 
+                <td><button onclick='deleteProduct(${index})'>Delete</button>
+                    <button onclick='editProduct(${index})'>Edit</button>
+                </td>
+            </tr>
+            `;
+                
+            });
+        }
+        function editProduct(index){
+            let item = inventory[index];
+            document.getElementById("product").value = item.product;
+            document.getElementById("quantity").value = item.quantity;
+            document.getElementById("price").value = item.price;
+            editIndex = index;
+            document.getElementById("mainbtn").innerText = "Update Product";
+        }
+        socket.on("loadData", (data) => {
+    inventory = data;   
+    Displayproducts();
+});
+        function deleteProduct(index){ 
+        socket.emit("deleteProduct", index);
+          }
+        
+    </script>
+</body>
+</html>
